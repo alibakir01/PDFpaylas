@@ -1,8 +1,16 @@
 @import "tailwindcss";
 
+/* Sınıf tabanlı karanlık tema (html.dark) */
+@custom-variant dark (&:where(.dark, .dark *));
+
 :root {
-  --background: #ffffff;
+  --background: #f6f7f9;
   --foreground: #171717;
+}
+
+.dark {
+  --background: #0b0b0d;
+  --foreground: #e8e8ea;
 }
 
 @theme inline {
@@ -12,15 +20,56 @@
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+}
+
+/* Karanlık temada form alanları ve etiketler (utility'leri geçersiz kılar) */
+.dark input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+.dark textarea,
+.dark select {
+  background-color: #18181b;
+  border-color: #3f3f46;
+  color: #e8e8ea;
+}
+.dark input::placeholder,
+.dark textarea::placeholder {
+  color: #71717a;
+}
+.dark input:focus:not([type="checkbox"]):not([type="radio"]),
+.dark textarea:focus,
+.dark select:focus {
+  border-color: #a1a1aa;
+}
+.dark label {
+  color: #d4d4d8;
+}
+
+/* Okuma modu / mavi ışık filtresi katmanı — opaklık React'ten yönetilir */
+.reading-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  pointer-events: none;
+  background: #ff9a3d;
+  transition: opacity 0.25s ease;
+}
+
+/* Görüntüleyici arama vurgusu (hem PDF metin katmanı hem düz yazı).
+   Arka plan YARI SAYDAM: PDF'te asıl yazı alttaki canvas'ta olduğu için
+   opak bir vurgu onu kapatır. Saydamlıkla alttaki yazı görünmeye devam eder. */
+mark.doc-hl {
+  background-color: rgba(250, 204, 21, 0.5); /* saydam sarı */
+  color: inherit;
+  border-radius: 2px;
+}
+mark.doc-hl-active {
+  background-color: rgba(249, 115, 22, 0.55); /* saydam turuncu — aktif eşleşme */
+}
+/* PDF metin katmanında glyph'ler canvas'tan gelir; vurgunun kendi yazısı
+   şeffaf kalmalı ki çift yazı / kapama olmasın. */
+.react-pdf__Page__textContent mark.doc-hl {
+  color: transparent;
 }

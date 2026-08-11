@@ -1,36 +1,80 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Doküman Paylaşım
 
-## Getting Started
+Admin'in PDF / resim / yazı dokümanları yükleyip seçtiği kullanıcılarla paylaştığı,
+kullanıcıların da yalnızca kendileriyle paylaşılanları görüp okuduğu web uygulaması.
+Büyük PDF'ler (150–300 sayfa) parça parça (HTTP Range) akıtılarak görüntülenir.
 
-First, run the development server:
+## Teknolojiler
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+- **Next.js 16** (App Router, TypeScript)
+- **Prisma 7** + **MySQL** (mariadb driver adapter)
+- **JWT** oturum (jose) + **bcrypt** şifre hash
+- **react-pdf / pdf.js** büyük PDF görüntüleme
+- **Tailwind CSS**
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Kurulum
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+1. Bağımlılıklar:
+   ```bash
+   npm install
+   ```
+2. `.env` dosyasını doldur (örnek değerler mevcut):
+   ```
+   DATABASE_URL="mysql://pdfapp:...@localhost:3306/pdf_paylasim"
+   JWT_SECRET="uzun-rastgele-bir-deger"
+   STORAGE_DIR="storage"
+   ADMIN_EMAIL="admin@ornek.com"
+   ADMIN_PASSWORD="..."
+   ADMIN_NAME="Yönetici"
+   ```
+3. Veritabanı şemasını uygula ve ilk admini oluştur:
+   ```bash
+   npx prisma migrate dev
+   npm run db:seed
+   ```
+4. Çalıştır:
+   ```bash
+   npm run dev
+   ```
+   → http://localhost:3000
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Roller ve akış
 
-## Learn More
+- **Admin** (`/admin`): doküman yükler, kullanıcı oluşturur, dokümanları kullanıcılarla paylaşır.
+- **Kullanıcı** (`/panel`): yalnızca kendisiyle paylaşılan dokümanları görür ve okur.
+- **Açık kayıt** (`/register`): kullanıcı kendi e-postasıyla kayıt olur. E-postasına 6 haneli **onay kodu** gider; kodu girince (`/verify`) hesap aktifleşir ve otomatik giriş yapılır. Doğrulanmamış hesap giriş yapamaz.
+- **Şifremi unuttum** (`/forgot-password`): e-postaya tek kullanımlık **şifre yenileme bağlantısı** gider (`/reset-password?token=...`, 1 saat geçerli).
+- Admin'in oluşturduğu kullanıcılar otomatik doğrulanmış sayılır.
 
-To learn more about Next.js, take a look at the following resources:
+## E-posta kurulumu
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+`.env` içindeki `MAIL_TRANSPORT` ile yönetilir:
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+- `MAIL_TRANSPORT=console` (varsayılan, **geliştirme**): e-posta gönderilmez, kod/bağlantı **sunucu terminaline** yazılır.
+- `MAIL_TRANSPORT=smtp` (**production**): gerçek e-posta gönderir. Transactional bir servis öner (Resend / Amazon SES). Örnek (Resend SMTP):
+  ```
+  MAIL_TRANSPORT="smtp"
+  MAIL_HOST="smtp.resend.com"
+  MAIL_PORT="587"
+  MAIL_SECURE="false"
+  MAIL_USER="resend"
+  MAIL_PASS="<Resend API anahtarın>"
+  MAIL_FROM="Doküman Paylaşım <noreply@senindomain.com>"
+  APP_URL="https://senindomain.com"
+  ```
+  > Kişisel Gmail SMTP production için önerilmez (rate limit, spam/teslim sorunları).
 
-## Deploy on Vercel
+## Önemli dizinler
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+- `src/app/api/*` — API uçları (auth, users, documents, shares, files)
+- `src/app/api/files/[id]` — yetki kontrollü + Range destekli dosya akıtma
+- `src/lib/*` — prisma, auth, storage, guards yardımcıları
+- `src/app/viewer/[id]` — doküman görüntüleyici (PDF/resim/yazı)
+- `storage/` — yüklenen dosyalar (git'e girmez)
+- `prisma/schema.prisma` — User / Document / Share modelleri
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Güvenlik notları
+
+- Dosyalar public değil; her istekte "bu kullanıcı erişebilir mi?" kontrol edilir.
+- Şifreler bcrypt ile hash'lenir; oturum httpOnly çerezde JWT ile tutulur.
+- Üretimde `JWT_SECRET`'i ve tüm örnek şifreleri mutlaka değiştir.

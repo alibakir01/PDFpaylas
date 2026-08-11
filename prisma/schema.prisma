@@ -1,0 +1,101 @@
+// PDF paylaşım uygulaması veri modeli
+// Docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+enum Role {
+  ADMIN
+  USER
+}
+
+enum DocType {
+  PDF
+  IMAGE
+  TEXT
+}
+
+model User {
+  id           Int      @id @default(autoincrement())
+  email        String   @unique
+  loginId      String?  @unique // e-posta yerine de kullanılabilen benzersiz giriş kimliği
+  passwordHash String
+  name         String?
+  role         Role     @default(USER)
+  createdAt    DateTime @default(now())
+
+  // Oturum geçersizleştirme: şifre değişince +1 olur; token'daki değerle
+  // eşleşmeyen eski oturumlar (JWT) anında geçersiz sayılır.
+  tokenVersion Int      @default(0)
+
+  // Admin tarafından eklenen profil bilgileri
+  website      String?  // web sitesi linki
+  avatarPath   String?  // profil fotoğrafı (storage kökündeki göreli yol)
+
+  // E-posta doğrulama
+  emailVerified     Boolean   @default(false)
+  verifyCode        String?   // kayıt onay kodu (hash'li)
+  verifyCodeExpires DateTime?
+
+  // Bu kullanıcının (admin) yüklediği dokümanlar
+  uploadedDocuments Document[]      @relation("UploadedBy")
+  // Bu kullanıcıyla paylaşılan dokümanlar
+  shares            Share[]
+  passwordResets    PasswordReset[]
+}
+
+// Şifre sıfırlama bağlantısı için tek kullanımlık token
+model PasswordReset {
+  id        Int       @id @default(autoincrement())
+  userId    Int
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Document {
+  id           Int      @id @default(autoincrement())
+  title        String
+  description  String?  @db.Text
+  type         DocType
+  // PDF ve IMAGE için diskteki dosya yolu; TEXT için null olabilir
+  filePath     String?
+  originalName String?
+  mimeType     String?
+  sizeBytes    Int?
+  // TEXT tipi için doğrudan metin içeriği
+  textContent  String?  @db.LongText
+  createdAt    DateTime @default(now())
+
+  uploadedById Int
+  uploadedBy   User     @relation("UploadedBy", fields: [uploadedById], references: [id])
+
+  shares       Share[]
+
+  @@index([uploadedById])
+}
+
+// Bir dokümanın bir kullanıcıyla paylaşımı
+model Share {
+  id         Int      @id @default(autoincrement())
+  documentId Int
+  userId     Int
+  createdAt  DateTime @default(now())
+
+  document   Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([documentId, userId])
+  @@index([userId])
+}
