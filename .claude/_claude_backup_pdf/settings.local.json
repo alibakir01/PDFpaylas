@@ -1,0 +1,11 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm --version)",
+      "Bash(mysql --version)",
+      "PowerShell(& \"C:\\\\Program Files\\\\MySQL\\\\MySQL Server 8.0\\\\bin\\\\mysql.exe\" -u root --connect-timeout=5 -e \"SELECT VERSION\\(\\);\" 2>&1)",
+      "PowerShell(& \"C:\\\\Program Files\\\\MySQL\\\\MySQL Server 8.0\\\\bin\\\\mysql.exe\" -u root -p\"Root_1234!\" --connect-timeout=5 -e \"SELECT VERSION\\(\\) AS mysql_version;\" 2>&1)",
+      "Bash(cd \"C:/pprojelerim/PDFpaylaşmaWeb\" && mv .claude ../_claude_backup_pdf && echo \"moved\" && ls -A)"
+    ]
+  }
+}
